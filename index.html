@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JR Horses — Lesson Tracker</title>
     <!-- Web Favicon & iPhone Home Screen Icon -->
-    <link rel="icon" type="image/jpeg" href="watermarked_img_1695282211988708845.jpg">
-    <link rel="apple-touch-icon" sizes="180x180" href="watermarked_img_1695282211988708845.jpg">
+    <link rel="icon" type="image/jpeg" href="icon.jpg">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon.jpg">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="JR Horses">
@@ -97,7 +97,7 @@
             <div class="flex items-center justify-between h-16">
                 <!-- Brand Logo -->
                 <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('list')">
-                    <img src="watermarked_img_1695282211988708845.jpg" alt="JR Horses" class="w-10 h-10 rounded-xl object-cover shadow-md border border-tan/60 bg-cream">
+                    <img src="icon.jpg" alt="JR Horses" onerror="this.onerror=null; this.src='https://placehold.co/80x80/5F7161/F8F5F0?text=JR';" class="w-10 h-10 rounded-xl object-cover shadow-md border border-tan/60 bg-cream">
                     <div>
                         <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight leading-none text-white">JR Horses</h1>
                         <p class="text-[11px] text-tan-light uppercase tracking-widest font-medium hidden sm:block">Lesson & Run Tracker</p>
@@ -106,6 +106,10 @@
 
                 <!-- Primary Action Buttons -->
                 <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openSheetsModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-salt hover:bg-salt-light text-white border border-white/15 transition" title="Back up lessons to Google Sheets">
+                        <i data-lucide="sheet" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Sheets Backup</span>
+                    </button>
                     <button onclick="exportToCSV()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-sage hover:bg-sage-light text-white border border-white/15 transition" title="Export all lessons & runs to CSV">
                         <i data-lucide="download" class="w-4 h-4"></i>
                         <span>Export CSV</span>
@@ -540,11 +544,69 @@
         </div>
     </div>
 
+    <!-- Google Sheets Backup Modal -->
+    <div id="sheets-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="fixed inset-0 bg-sage-dark/60 backdrop-blur-sm" onclick="closeSheetsModal()"></div>
+        <div class="relative bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-stone-200 animate-slide-in">
+            <div class="px-5 py-4 bg-salt-dark text-white flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="sheet" class="w-5 h-5 text-tan-light"></i>
+                    <div>
+                        <h3 class="font-serif text-lg font-bold leading-tight">Google Sheets Backup</h3>
+                        <p class="text-[11px] text-sage-100/80">Send all lessons, payments & runs to your Sheet</p>
+                    </div>
+                </div>
+                <button onclick="closeSheetsModal()" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-sm text-stone-700">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-1">Google Apps Script Web App URL</label>
+                    <input type="url" id="sheets-webhook-url" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3 py-2.5 bg-cream/70 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-salt/30 focus:border-salt">
+                    <p id="sheets-last-sync" class="text-[11px] text-stone-400 mt-1.5">Not backed up yet.</p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="saveSheetsUrl()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">
+                        Save URL
+                    </button>
+                    <button type="button" id="btn-sync-sheets" onclick="backupToGoogleSheets()" class="flex-1 px-4 py-2 rounded-xl text-xs font-semibold bg-sage hover:bg-sage-dark text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                        <span>Backup to Google Sheets Now</span>
+                    </button>
+                </div>
+
+                <div class="bg-salt-50 border border-salt/25 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-salt-dark">One-Time Setup (2 mins)</span>
+                        <button type="button" onclick="copyAppsScriptCode()" class="px-2.5 py-1 rounded-lg bg-white border border-salt/40 text-salt-dark hover:bg-salt hover:text-white text-[11px] font-semibold transition flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span>Copy Script</span>
+                        </button>
+                    </div>
+                    <ol class="list-decimal list-inside text-[11px] text-stone-600 space-y-1">
+                        <li>Open a new <strong>Google Sheet</strong>.</li>
+                        <li>Click <strong>Extensions → Apps Script</strong>.</li>
+                        <li>Paste the script (click <strong>Copy Script</strong> above) and click Save.</li>
+                        <li>Click <strong>Deploy → New deployment</strong> → choose <strong>Web app</strong>.</li>
+                        <li>Set <em>Who has access</em> to <strong>Anyone</strong>, click Deploy, and copy the Web App URL.</li>
+                        <li>Paste that URL above and click <strong>Backup to Google Sheets Now</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <script>
         const STORAGE_KEY = 'jr_horses_lessons_v1';
+        const SHEETS_URL_KEY = 'jr_horses_sheets_url_v1';
+        const SHEETS_LAST_SYNC_KEY = 'jr_horses_sheets_last_sync_v1';
         const DEFAULT_PRICES = {
             'Group Lesson': 80,
             'Private Lesson': 100,
@@ -1652,6 +1714,118 @@
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
             showToast('CSV exported!');
+        }
+
+        // Google Sheets Backup & Sync
+        function openSheetsModal() {
+            const modal = document.getElementById('sheets-modal');
+            const input = document.getElementById('sheets-webhook-url');
+            const status = document.getElementById('sheets-last-sync');
+            input.value = localStorage.getItem(SHEETS_URL_KEY) || '';
+            const lastSync = localStorage.getItem(SHEETS_LAST_SYNC_KEY);
+            status.textContent = lastSync ? `Last backup: ${lastSync}` : 'Not backed up yet.';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSheetsModal() {
+            const modal = document.getElementById('sheets-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSheetsUrl() {
+            const url = document.getElementById('sheets-webhook-url').value.trim();
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('Please enter a valid Google Apps Script URL.', 'error');
+                return;
+            }
+            localStorage.setItem(SHEETS_URL_KEY, url);
+            showToast(url ? 'Google Sheets URL saved.' : 'Google Sheets URL cleared.');
+        }
+
+        function copyAppsScriptCode() {
+            const script = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var payload = JSON.parse(e.postData.contents);
+  var rows = payload.rows || [];
+  sheet.clear();
+  if (rows.length > 0) {
+    sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', count: rows.length }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+            const ta = document.createElement('textarea');
+            ta.value = script;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Apps Script copied! Paste into Extensions > Apps Script.');
+        }
+
+        async function backupToGoogleSheets() {
+            const urlInput = document.getElementById('sheets-webhook-url');
+            const url = urlInput.value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('Paste your Google Apps Script Web App URL first.', 'error');
+                return;
+            }
+            localStorage.setItem(SHEETS_URL_KEY, url);
+
+            const headers = [
+                'Date', 'Time', 'Lesson Type', 'Discipline', 'Price per Rider ($)',
+                'Lesson Status', 'Lesson Total Collected ($)', 'Lesson Expected ($)',
+                'Recurring', 'Client Name', 'Horse', 'Rider Paid',
+                'Rider Amount Paid ($)', 'Attended/Done', 'Runs Completed', 'Target Runs', 'Notes'
+            ];
+            const rows = [headers];
+            lessons.forEach(l => {
+                const pay = getLessonPaymentSummary(l);
+                const statusLabel = pay.status === 'paid' ? 'Paid' : pay.status === 'partial' ? 'Partial' : 'Unpaid';
+                (l.attendees || [{ name: '', horse: '', done: false, paid: false, runs: [] }]).forEach(a => {
+                    const runs = a.runs || [];
+                    const riderPaid = Boolean(a.paid);
+                    rows.push([
+                        l.date, l.time, l.type, l.discipline, pay.price.toFixed(2),
+                        statusLabel, pay.collected.toFixed(2), pay.expected.toFixed(2),
+                        l.isRecurring ? 'Yes' : 'No',
+                        a.name, a.horse || '',
+                        riderPaid ? 'Paid' : 'Unpaid',
+                        riderPaid ? pay.price.toFixed(2) : '0.00',
+                        a.done ? 'Yes' : 'No',
+                        runs.filter(Boolean).length, runs.length, l.notes || ''
+                    ]);
+                });
+            });
+
+            const btn = document.getElementById('btn-sync-sheets');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>Backing up...</span>';
+
+            try {
+                // Using no-cors avoids CORS preflight blocks from Google Apps Script Web Apps
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ rows })
+                });
+                const stamp = new Date().toLocaleString();
+                localStorage.setItem(SHEETS_LAST_SYNC_KEY, stamp);
+                document.getElementById('sheets-last-sync').textContent = `Last backup: ${stamp}`;
+                showToast('Backup sent to Google Sheets!');
+            } catch (err) {
+                showToast('Backup failed. Check your URL and internet connection.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
         }
 
         // Boot
