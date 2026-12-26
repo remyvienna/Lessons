@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JR Horses — Lesson Tracker</title>
+    <!-- Web Favicon & iPhone Home Screen Icon -->
+    <link rel="icon" type="image/jpeg" href="watermarked_img_12868911476380900681.jpg">
+    <link rel="apple-touch-icon" sizes="180x180" href="watermarked_img_12868911476380900681.jpg">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="JR Horses">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display (Serif) & Inter (Sans-serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sage: {
+                            DEFAULT: '#5F7161',
+                            dark: '#465448',
+                            light: '#788B7A',
+                            50: '#F2F5F2',
+                            100: '#E2E8E2'
+                        },
+                        tan: {
+                            DEFAULT: '#C2A37D',
+                            dark: '#9E7F5A',
+                            light: '#D4BA9A',
+                            50: '#F9F5EF',
+                            100: '#F1E8DA'
+                        },
+                        salt: {
+                            DEFAULT: '#5B707D',
+                            dark: '#43545E',
+                            light: '#7A909E',
+                            50: '#F1F5F7',
+                            100: '#E1E9EE'
+                        },
+                        cream: '#F8F5F0'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8F5F0;
+            color: #242B26;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Subtle custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F8F5F0; }
+        ::-webkit-scrollbar-thumb { background: #C8C1B4; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #5F7161; }
+
+        /* Smooth modal transitions */
+        .modal-backdrop { transition: opacity 0.2s ease-out; }
+        .modal-panel { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease-out; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.22s ease-out forwards; }
+
+        /* Custom checkbox styling */
+        .run-checkbox:checked + span {
+            background-color: #5F7161;
+            border-color: #5F7161;
+            color: #ffffff;
+        }
+        .day-pill-checkbox:checked + span {
+            background-color: #5B707D;
+            border-color: #43545E;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-sage-dark text-white sticky top-0 z-30 shadow-md border-b border-sage">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('list')">
+                    <img src="watermarked_img_12868911476380900681.jpg" alt="JR Horses" class="w-10 h-10 rounded-xl object-cover shadow-md border border-tan/60 bg-cream">
+                    <div>
+                        <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight leading-none text-white">JR Horses</h1>
+                        <p class="text-[11px] text-tan-light uppercase tracking-widest font-medium hidden sm:block">Lesson & Run Tracker</p>
+                    </div>
+                </div>
+
+                <!-- Primary Action Buttons -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="exportToCSV()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-sage hover:bg-sage-light text-white border border-white/15 transition" title="Export all lessons & runs to CSV">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Export CSV</span>
+                    </button>
+                    <button onclick="openLessonModal()" class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-sm font-semibold bg-tan hover:bg-tan-light text-sage-dark shadow-sm transition active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New Lesson</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex space-x-1 sm:space-x-2 border-t border-white/10 overflow-x-auto">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3 sm:px-4 py-2.5 text-sm font-semibold border-b-2 border-tan text-white transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('list')" id="tab-list" class="tab-btn px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-sage-100/80 hover:text-white transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                    <span>Lessons & Runs</span>
+                </button>
+                <button onclick="switchTab('calendar')" id="tab-calendar" class="tab-btn px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-sage-100/80 hover:text-white transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Calendar View</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Dashboard Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <!-- Total Lessons -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs sm:text-sm font-medium text-stone-500">Total Lessons</span>
+                    <div class="w-8 h-8 rounded-lg bg-sage-50 text-sage flex items-center justify-center">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-total-lessons" class="text-2xl sm:text-3xl font-serif font-bold text-sage-dark">0</p>
+                <p id="stat-total-attendees" class="text-[11px] sm:text-xs text-stone-400 mt-1">0 total riders</p>
+            </div>
+
+            <!-- Lessons This Week -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs sm:text-sm font-medium text-stone-500">Lessons This Week</span>
+                    <div class="w-8 h-8 rounded-lg bg-salt-50 text-salt flex items-center justify-center">
+                        <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-this-week" class="text-2xl sm:text-3xl font-serif font-bold text-salt-dark">0</p>
+                <p id="stat-recurring-sub" class="text-[11px] sm:text-xs text-stone-400 mt-1">0 upcoming recurring</p>
+            </div>
+
+            <!-- Total Collected -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs sm:text-sm font-medium text-stone-500">Total Collected</span>
+                    <div class="w-8 h-8 rounded-lg bg-sage-100 text-sage-dark flex items-center justify-center">
+                        <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-collected" class="text-2xl sm:text-3xl font-serif font-bold text-sage">$0</p>
+                <p id="stat-paid-riders" class="text-[11px] sm:text-xs text-stone-400 mt-1">0 riders paid</p>
+            </div>
+
+            <!-- Unpaid Balance -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs sm:text-sm font-medium text-stone-500">Unpaid Balance</span>
+                    <div class="w-8 h-8 rounded-lg bg-tan-50 text-tan-dark flex items-center justify-center">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="stat-unpaid" class="text-2xl sm:text-3xl font-serif font-bold text-tan-dark">$0</p>
+                <p id="stat-unpaid-count" class="text-[11px] sm:text-xs text-stone-400 mt-1">0 riders unpaid</p>
+            </div>
+        </section>
+
+        <!-- Sample Data Notice -->
+        <div id="sample-banner" class="hidden bg-tan-50 border border-tan/50 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-tan-dark">
+            <div class="flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 flex-shrink-0"></i>
+                <span>Showing starter sample lessons so you can test run checkboxes & recurring schedules.</span>
+            </div>
+            <button onclick="confirmClearSampleData()" class="self-start sm:self-auto px-3 py-1 rounded-lg bg-white border border-tan hover:bg-tan hover:text-white text-xs font-semibold transition">
+                Clear Sample Data
+            </button>
+        </div>
+
+        <!-- VIEW 0: DASHBOARD VIEW -->
+        <section id="view-dashboard" class="space-y-6 animate-slide-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left Column: Upcoming Events & Recurring Lessons -->
+                <div class="lg:col-span-7 space-y-5">
+                    <!-- Upcoming Events & Lessons Widget -->
+                    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 bg-sage-50 border-b border-stone-200/80 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-sage text-white flex items-center justify-center shadow-sm">
+                                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-serif text-lg font-bold text-sage-dark leading-tight">Upcoming Events & Lessons</h2>
+                                    <p class="text-[11px] text-stone-500">Next scheduled groups, privates & clinics</p>
+                                </div>
+                            </div>
+                            <button onclick="switchTab('calendar')" class="text-xs font-semibold text-sage hover:text-sage-dark flex items-center gap-1 transition">
+                                <span>Calendar</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div id="dashboard-upcoming-list" class="divide-y divide-stone-100">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Recurring Lessons Widget -->
+                    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 bg-salt-50 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-salt text-white flex items-center justify-center shadow-sm">
+                                    <i data-lucide="repeat" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-serif text-lg font-bold text-salt-dark leading-tight">Recurring Lessons</h2>
+                                    <p class="text-[11px] text-stone-500">Active private lesson series & schedules</p>
+                                </div>
+                            </div>
+                            <button onclick="openNewRecurringLessonModal()" class="px-3 py-1.5 rounded-lg bg-salt hover:bg-salt-dark text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Add Recurring</span>
+                            </button>
+                        </div>
+                        <div id="dashboard-recurring-list" class="divide-y divide-stone-100">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Best Clients Leaderboard -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 bg-tan-50 border-b border-stone-200/80 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-tan text-sage-dark flex items-center justify-center shadow-sm">
+                                        <i data-lucide="trophy" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="font-serif text-lg font-bold text-sage-dark leading-tight">Best Clients</h2>
+                                        <p class="text-[11px] text-stone-500">Top riders across all lessons</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Sort Toggle Pills -->
+                            <div class="flex items-center gap-1 bg-white/80 p-1 rounded-xl border border-tan/40">
+                                <button type="button" onclick="setClientSort('paid')" id="sort-pill-paid" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sage text-white shadow-sm">Total Paid</button>
+                                <button type="button" onclick="setClientSort('lessons')" id="sort-pill-lessons" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-stone-600 hover:text-sage-dark">Lessons</button>
+                                <button type="button" onclick="setClientSort('runs')" id="sort-pill-runs" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-stone-600 hover:text-sage-dark">Total Runs</button>
+                            </div>
+                        </div>
+                        <div id="dashboard-clients-list" class="divide-y divide-stone-100">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: LIST VIEW -->
+        <section id="view-list" class="hidden space-y-4 animate-slide-in">
+            <!-- Filter & Search Bar -->
+            <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm flex flex-col md:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="filter-search" oninput="renderLessons()" placeholder="Search client, horse, or notes..."
+                        class="w-full pl-9 pr-3 py-2 bg-cream/70 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <select id="filter-type" onchange="renderLessons()" class="px-3 py-2 bg-cream/70 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage/30">
+                        <option value="all">All Types</option>
+                        <option value="Group Lesson">Group Lesson</option>
+                        <option value="Private Lesson">Private Lesson</option>
+                        <option value="Clinic">Clinic</option>
+                    </select>
+                    <select id="filter-discipline" onchange="renderLessons()" class="px-3 py-2 bg-cream/70 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage/30">
+                        <option value="all">All Disciplines</option>
+                        <option value="Ranch Sorting">Ranch Sorting</option>
+                        <option value="Team Penning">Team Penning</option>
+                        <option value="Round Pen">Round Pen</option>
+                    </select>
+                    <select id="filter-status" onchange="renderLessons()" class="px-3 py-2 bg-cream/70 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage/30">
+                        <option value="all">All Payments</option>
+                        <option value="paid">Paid</option>
+                        <option value="partial">Partial</option>
+                        <option value="unpaid">Unpaid</option>
+                    </select>
+                    <button type="button" onclick="resetFilters()" class="px-3 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:text-sage-dark hover:bg-stone-100 transition">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lessons Card List -->
+            <div id="lessons-list" class="space-y-4">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: CALENDAR VIEW -->
+        <section id="view-calendar" class="hidden space-y-5 animate-slide-in">
+            <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-sage-50 border-b border-stone-200/80 flex items-center justify-between">
+                    <h2 id="calendar-month-year" class="font-serif text-lg sm:text-xl font-bold text-sage-dark">Month Year</h2>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-stone-200 text-stone-600 transition" title="Previous month">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="goToToday()" class="px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-xs font-semibold text-sage-dark hover:bg-sage hover:text-white transition">
+                            Today
+                        </button>
+                        <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-stone-200 text-stone-600 transition" title="Next month">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-7 bg-stone-50 border-b border-stone-200/80 text-center text-[11px] font-bold uppercase tracking-wider text-stone-500 py-2">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+                <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-stone-100">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <h3 id="selected-day-title" class="font-serif text-lg font-semibold text-sage-dark">Selected Day</h3>
+                <div id="selected-day-list" class="space-y-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-stone-200/80 bg-white/70 py-4 text-center text-xs text-stone-400">
+        <p>JR Horses — Lesson Tracker • All data auto-saves locally on this device.</p>
+    </footer>
+
+    <!-- ADD / EDIT LESSON MODAL -->
+    <div id="lesson-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop fixed inset-0 bg-sage-dark/60 backdrop-blur-sm opacity-0" onclick="closeLessonModal()"></div>
+
+        <div class="modal-panel relative bg-white w-full sm:max-w-2xl max-h-[92vh] sm:rounded-2xl rounded-t-3xl shadow-2xl flex flex-col overflow-hidden transform translate-y-8 sm:translate-y-4 opacity-0">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 bg-sage-dark text-white flex items-center justify-between flex-shrink-0">
+                <div>
+                    <h2 id="modal-title" class="font-serif text-xl font-bold">New Lesson</h2>
+                    <p class="text-xs text-tan-light">Set lesson type, discipline, clients & run goals</p>
+                </div>
+                <button onclick="closeLessonModal()" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="lesson-form" onsubmit="saveLesson(event)" class="overflow-y-auto p-5 space-y-5 flex-1">
+                <input type="hidden" id="lesson-id">
+
+                <!-- 1. Date & Time -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-1">Date *</label>
+                        <input type="date" id="input-date" required class="w-full px-3 py-2.5 bg-cream/70 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-1">Time *</label>
+                        <input type="time" id="input-time" required class="w-full px-3 py-2.5 bg-cream/70 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                    </div>
+                </div>
+
+                <!-- 2. Clickable Lesson Type Selector Boxes -->
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-2">Lesson Type *</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="lesson-type-boxes">
+                        <button type="button" onclick="selectLessonType('Group Lesson')" data-type="Group Lesson"
+                            class="type-box text-left p-3 rounded-xl border-2 transition flex flex-col gap-0.5">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="font-semibold text-sm">Group Lesson</span>
+                                <span class="type-check w-4 h-4 rounded-full border flex items-center justify-center"></span>
+                            </div>
+                            <span class="text-xs opacity-75">Default $80</span>
+                        </button>
+                        <button type="button" onclick="selectLessonType('Private Lesson')" data-type="Private Lesson"
+                            class="type-box text-left p-3 rounded-xl border-2 transition flex flex-col gap-0.5">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="font-semibold text-sm">Private Lesson</span>
+                                <span class="type-check w-4 h-4 rounded-full border flex items-center justify-center"></span>
+                            </div>
+                            <span class="text-xs opacity-75">Default $100</span>
+                        </button>
+                        <button type="button" onclick="selectLessonType('Clinic')" data-type="Clinic"
+                            class="type-box text-left p-3 rounded-xl border-2 transition flex flex-col gap-0.5">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="font-semibold text-sm">Clinic</span>
+                                <span class="type-check w-4 h-4 rounded-full border flex items-center justify-center"></span>
+                            </div>
+                            <span class="text-xs opacity-75">Default $150</span>
+                        </button>
+                    </div>
+                    <input type="hidden" id="input-type" value="Group Lesson">
+                </div>
+
+                <!-- 3. Discipline & Price & Paid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-1">Discipline *</label>
+                        <select id="input-discipline" required class="w-full px-3 py-2.5 bg-cream/70 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                            <option value="Ranch Sorting">Ranch Sorting</option>
+                            <option value="Team Penning">Team Penning</option>
+                            <option value="Round Pen">Round Pen</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-1">Price / Rider ($)</label>
+                        <input type="number" id="input-price" min="0" step="0.01" required
+                            class="w-full px-3 py-2.5 bg-cream/70 border border-stone-200 rounded-xl text-sm font-semibold text-sage-dark focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                    </div>
+                    <div class="flex items-end pb-1">
+                        <label class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 bg-cream/70 cursor-pointer hover:bg-sage-50 transition" title="Toggle Paid for all riders in this lesson">
+                            <input type="checkbox" id="input-paid" onchange="toggleAllModalAttendeesPaid(this.checked)" class="w-4 h-4 accent-sage rounded">
+                            <span class="text-sm font-semibold text-sage-dark">Mark All Paid</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 5. Recurring Schedule Setup (Visible for Private Lessons when creating new) -->
+                <div id="recurring-section" class="hidden bg-salt-50 border border-salt/30 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-salt-dark">
+                            <i data-lucide="repeat" class="w-4 h-4"></i>
+                            <span class="text-sm font-bold">Recurring Private Lesson</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="input-recurring-toggle" onchange="toggleRecurringFields()" class="sr-only peer">
+                            <div class="w-10 h-5 bg-stone-300 peer-focus:outline-none rounded-full peer peer-checked:bg-salt after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                        </label>
+                    </div>
+
+                    <div id="recurring-fields" class="hidden space-y-3 pt-2 border-t border-salt/20">
+                        <div>
+                            <label class="block text-xs font-semibold text-salt-dark mb-1.5">Repeat on day(s) of the week:</label>
+                            <div class="grid grid-cols-7 gap-1.5">
+                                ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d, i) => `
+                                <label class="cursor-pointer">
+                                    <input type="checkbox" class="day-pill-checkbox sr-only recurring-day" value="${i}">
+                                    <span class="block text-center py-1.5 text-xs font-semibold rounded-lg border border-stone-300 bg-white text-stone-600 transition">${d}</span>
+                                </label>`).join('')}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-salt-dark mb-1">Recurring Time</label>
+                                <input type="time" id="input-recurring-time" class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-salt/30">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-salt-dark mb-1">Number of Weeks</label>
+                                <select id="input-recurring-weeks" class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-salt/30">
+                                    <option value="2">2 weeks</option>
+                                    <option value="4" selected>4 weeks</option>
+                                    <option value="6">6 weeks</option>
+                                    <option value="8">8 weeks</option>
+                                    <option value="12">12 weeks</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-salt-dark/80">Starting from the Date selected above, separate upcoming lesson entries will be generated automatically.</p>
+                    </div>
+                </div>
+
+                <!-- 4. Clients / Attendees List -->
+                <div class="space-y-2.5 bg-tan-50/70 p-4 rounded-2xl border border-tan/40">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <label class="block text-xs font-semibold text-tan-dark uppercase tracking-wide">Clients / Attendees *</label>
+                            <p class="text-[11px] text-stone-500">Add one or more riders (optional horse name)</p>
+                        </div>
+                        <button type="button" onclick="addAttendeeRow()" class="px-3 py-1.5 rounded-lg bg-sage text-white hover:bg-sage-dark text-xs font-semibold transition flex items-center gap-1 shadow-sm">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                            <span>+ Add Client</span>
+                        </button>
+                    </div>
+
+                    <div id="attendees-form-list" class="space-y-2">
+                        <!-- Dynamic attendee input rows -->
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase tracking-wide mb-1">Notes</label>
+                    <textarea id="input-notes" rows="2" placeholder="Optional cattle notes, arena setup, or goals..."
+                        class="w-full px-3 py-2 bg-cream/70 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage"></textarea>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="pt-3 border-t border-stone-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeLessonModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-100 transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-sage hover:bg-sage-dark text-white shadow-sm transition">
+                        Save Lesson
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="fixed inset-0 bg-sage-dark/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+        <div class="relative bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 animate-slide-in">
+            <h3 id="confirm-title" class="font-serif text-lg font-bold text-sage-dark mb-2">Confirm Action</h3>
+            <p id="confirm-message" class="text-sm text-stone-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-100 transition">Cancel</button>
+                <button id="confirm-action-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        const STORAGE_KEY = 'jr_horses_lessons_v1';
+        const DEFAULT_PRICES = {
+            'Group Lesson': 80,
+            'Private Lesson': 100,
+            'Clinic': 150
+        };
+
+        let lessons = [];
+        let expandedLessonIds = new Set();
+        let currentTab = 'dashboard';
+        let clientSortBy = 'paid';
+        let calendarDate = new Date();
+        let selectedCalendarDay = formatDateISO(new Date());
+        let pendingConfirmCallback = null;
+
+        // Fix day pill checkboxes inside HTML (render dynamically for clean markup)
+        function initRecurringDayCheckboxes() {
+            const container = document.querySelector('#recurring-fields .grid-cols-7');
+            if (!container) return;
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            container.innerHTML = days.map((d, i) => `
+                <label class="cursor-pointer">
+                    <input type="checkbox" class="day-pill-checkbox sr-only recurring-day" value="${i}">
+                    <span class="block text-center py-1.5 text-xs font-semibold rounded-lg border border-stone-300 bg-white text-stone-600 transition">${d}</span>
+                </label>`).join('');
+        }
+
+        function formatDateISO(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDisplayDate(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function formatTime12h(time24) {
+            if (!time24) return '';
+            const [h, m] = time24.split(':').map(Number);
+            const suffix = h >= 12 ? 'PM' : 'AM';
+            const hour = h % 12 || 12;
+            return `${hour}:${String(m).padStart(2, '0')} ${suffix}`;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function generateId(prefix = 'jr') {
+            return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function getSampleLessons() {
+            const today = new Date();
+            const offsetDate = (days) => {
+                const d = new Date(today);
+                d.setDate(d.getDate() + days);
+                return formatDateISO(d);
+            };
+            return [
+                {
+                    id: 'sample-1',
+                    date: offsetDate(0),
+                    time: '09:00',
+                    type: 'Group Lesson',
+                    discipline: 'Ranch Sorting',
+                    price: 80,
+                    paid: false,
+                    isRecurring: false,
+                    notes: 'Working herd entry angles and sorting clean gates.',
+                    attendees: [
+                        { id: 'att-1', name: 'Sarah Miller', horse: 'Buck', done: false, paid: true, runs: [true, true, false] },
+                        { id: 'att-2', name: 'Jake Dawson', horse: 'Rooster', done: false, paid: true, runs: [true, false, false] },
+                        { id: 'att-3', name: 'Elena Cruz', horse: 'Sage', done: true, paid: false, runs: [true, true, true] }
+                    ]
+                },
+                {
+                    id: 'sample-2',
+                    date: offsetDate(1),
+                    time: '16:00',
+                    type: 'Private Lesson',
+                    discipline: 'Round Pen',
+                    price: 100,
+                    paid: true,
+                    isRecurring: true,
+                    notes: 'Softening the ribcage and reading cow pressure.',
+                    attendees: [
+                        { id: 'att-4', name: 'Colton Brooks', horse: 'Blue', done: false, paid: true, runs: [false, false, false] }
+                    ]
+                },
+                {
+                    id: 'sample-3',
+                    date: offsetDate(-2),
+                    time: '10:30',
+                    type: 'Clinic',
+                    discipline: 'Team Penning',
+                    price: 150,
+                    paid: false,
+                    isRecurring: false,
+                    notes: '3-rider team communication and cutting selected numbers.',
+                    attendees: [
+                        { id: 'att-5', name: 'Hannah Cole', horse: 'Whiskey', done: true, paid: true, runs: [true, true, true, true] },
+                        { id: 'att-6', name: 'Travis Reid', horse: 'Doc', done: true, paid: false, runs: [true, true, true, false] },
+                        { id: 'att-7', name: 'Sarah Miller', horse: 'Buck', done: true, paid: true, runs: [true, true, true, true] }
+                    ]
+                },
+                {
+                    id: 'sample-4',
+                    date: offsetDate(3),
+                    time: '10:00',
+                    type: 'Private Lesson',
+                    discipline: 'Ranch Sorting',
+                    price: 100,
+                    paid: false,
+                    isRecurring: true,
+                    notes: 'Gate positioning and patience on the cow.',
+                    attendees: [
+                        { id: 'att-8', name: 'Colton Brooks', horse: 'Blue', done: false, paid: false, runs: [false, false, false] }
+                    ]
+                },
+                {
+                    id: 'sample-5',
+                    date: offsetDate(8),
+                    time: '16:00',
+                    type: 'Private Lesson',
+                    discipline: 'Round Pen',
+                    price: 100,
+                    paid: false,
+                    isRecurring: true,
+                    notes: 'Follow-up on transitions and soft stops.',
+                    attendees: [
+                        { id: 'att-9', name: 'Colton Brooks', horse: 'Blue', done: false, paid: false, runs: [false, false, false] }
+                    ]
+                },
+                {
+                    id: 'sample-6',
+                    date: offsetDate(5),
+                    time: '09:30',
+                    type: 'Clinic',
+                    discipline: 'Ranch Sorting',
+                    price: 150,
+                    paid: false,
+                    isRecurring: false,
+                    notes: 'Weekend Ranch Sorting jackpot prep clinic.',
+                    attendees: [
+                        { id: 'att-10', name: 'Sarah Miller', horse: 'Buck', done: false, paid: true, runs: [false, false, false, false] },
+                        { id: 'att-11', name: 'Elena Cruz', horse: 'Sage', done: false, paid: true, runs: [false, false, false, false] },
+                        { id: 'att-12', name: 'Hannah Cole', horse: 'Whiskey', done: false, paid: false, runs: [false, false, false, false] }
+                    ]
+                },
+                {
+                    id: 'sample-7',
+                    date: offsetDate(-7),
+                    time: '14:00',
+                    type: 'Private Lesson',
+                    discipline: 'Ranch Sorting',
+                    price: 100,
+                    paid: true,
+                    isRecurring: true,
+                    notes: 'Great progress reading shoulder movement.',
+                    attendees: [
+                        { id: 'att-13', name: 'Jake Dawson', horse: 'Rooster', done: true, paid: true, runs: [true, true, true] }
+                    ]
+                },
+                {
+                    id: 'sample-8',
+                    date: offsetDate(7),
+                    time: '14:00',
+                    type: 'Private Lesson',
+                    discipline: 'Ranch Sorting',
+                    price: 100,
+                    paid: false,
+                    isRecurring: true,
+                    notes: 'Continue working corners and quick turns.',
+                    attendees: [
+                        { id: 'att-14', name: 'Jake Dawson', horse: 'Rooster', done: false, paid: false, runs: [false, false, false] }
+                    ]
+                }
+            ];
+        }
+        // Revenue & Payment Helpers
+        function formatMoney(amount) {
+            const num = parseFloat(amount) || 0;
+            return '$' + (num % 1 === 0 ? num.toFixed(0) : num.toFixed(2));
+        }
+
+        function getLessonPaymentSummary(lesson) {
+            const price = parseFloat(lesson.price) || 0;
+            const attendees = lesson.attendees || [];
+            const totalRiders = attendees.length;
+            const paidRiders = attendees.filter(a => Boolean(a.paid)).length;
+            const unpaidRiders = totalRiders - paidRiders;
+            const collected = paidRiders * price;
+            const expected = totalRiders * price;
+            let status = 'unpaid';
+            if (totalRiders > 0 && paidRiders === totalRiders) status = 'paid';
+            else if (paidRiders > 0) status = 'partial';
+            return { price, totalRiders, paidRiders, unpaidRiders, collected, expected, status };
+        }
+
+        // Storage
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw === null) {
+                    lessons = getSampleLessons();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(lessons));
+                } else {
+                    lessons = (JSON.parse(raw) || []).map(l => ({
+                        ...l,
+                        attendees: (l.attendees || []).map(a => ({
+                            ...a,
+                            paid: typeof a.paid === 'boolean' ? a.paid : Boolean(l.paid)
+                        }))
+                    }));
+                }
+            } catch (e) {
+                lessons = [];
+            }
+            // Default expand first lesson so user immediately sees Run Tracker & Paid checkboxes
+            if (lessons.length > 0) expandedLessonIds.add(lessons[0].id);
+            updateSampleBanner();
+        }
+
+        function persistData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(lessons));
+            } catch (e) {
+                showToast('Could not save to localStorage.', 'error');
+            }
+            updateSampleBanner();
+            refreshAllViews();
+        }
+
+        function updateSampleBanner() {
+            const banner = document.getElementById('sample-banner');
+            const hasSample = lessons.some(l => l.id && l.id.startsWith('sample-'));
+            banner.classList.toggle('hidden', !hasSample);
+        }
+
+        function confirmClearSampleData() {
+            openConfirmModal(
+                'Clear Sample Data',
+                'Remove the starter sample lessons? Any lessons you created will stay.',
+                () => {
+                    lessons = lessons.filter(l => !l.id.startsWith('sample-'));
+                    persistData();
+                    showToast('Sample data cleared.');
+                }
+            );
+        }
+
+        // Confirm Modal
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+        document.getElementById('confirm-action-btn').addEventListener('click', () => {
+            if (pendingConfirmCallback) pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        // Tabs
+        function switchTab(tab) {
+            currentTab = tab;
+            ['dashboard', 'list', 'calendar'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (!view || !btn) return;
+                if (t === tab) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn px-3 sm:px-4 py-2.5 text-sm font-semibold border-b-2 border-tan text-white transition flex items-center gap-1.5 whitespace-nowrap';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-sage-100/80 hover:text-white transition flex items-center gap-1.5 whitespace-nowrap';
+                }
+            });
+            refreshAllViews();
+        }
+
+        function refreshAllViews() {
+            updateStats();
+            if (currentTab === 'dashboard') renderDashboard();
+            renderLessons();
+            if (currentTab === 'calendar') renderCalendar();
+            lucide.createIcons();
+        }
+
+        // Toast Notifications
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-600' : 'bg-sage-dark';
+            toast.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto animate-slide-in`;
+            toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 2600);
+        }
+
+        // Badge & Type Helpers
+        function getTypeBadgeClass(type) {
+            if (type === 'Private Lesson') return 'bg-salt-50 text-salt-dark border-salt/30';
+            if (type === 'Clinic') return 'bg-tan-50 text-tan-dark border-tan/40';
+            return 'bg-sage-50 text-sage-dark border-sage/30';
+        }
+
+        function selectLessonType(type, updatePrice = true) {
+            document.getElementById('input-type').value = type;
+            document.querySelectorAll('.type-box').forEach(btn => {
+                const isActive = btn.dataset.type === type;
+                const check = btn.querySelector('.type-check');
+                if (isActive) {
+                    btn.className = 'type-box text-left p-3 rounded-xl border-2 border-sage bg-sage-50 text-sage-dark transition flex flex-col gap-0.5 shadow-sm';
+                    if (check) check.className = 'type-check w-4 h-4 rounded-full border border-sage bg-sage flex items-center justify-center';
+                } else {
+                    btn.className = 'type-box text-left p-3 rounded-xl border-2 border-stone-200 bg-white text-stone-600 hover:border-sage/50 transition flex flex-col gap-0.5';
+                    if (check) check.className = 'type-check w-4 h-4 rounded-full border border-stone-300 flex items-center justify-center';
+                }
+            });
+            if (updatePrice && DEFAULT_PRICES[type] !== undefined) {
+                document.getElementById('input-price').value = DEFAULT_PRICES[type];
+            }
+            const editingId = document.getElementById('lesson-id').value;
+            const recSection = document.getElementById('recurring-section');
+            if (recSection) {
+                recSection.classList.toggle('hidden', !(type === 'Private Lesson' && !editingId));
+            }
+        }
+
+        // Dashboard Summary Stats
+        function updateStats() {
+            const totalLessons = lessons.length;
+            let totalAttendees = 0;
+            let totalCollected = 0;
+            let paidRidersCount = 0;
+            let totalUnpaid = 0;
+            let unpaidRidersCount = 0;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(today.getDate() - today.getDay());
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
+            const todayISO = formatDateISO(today);
+
+            let thisWeekCount = 0;
+            let upcomingRecurringCount = 0;
+
+            lessons.forEach(l => {
+                const pay = getLessonPaymentSummary(l);
+                totalAttendees += pay.totalRiders;
+                totalCollected += pay.collected;
+                paidRidersCount += pay.paidRiders;
+                totalUnpaid += (pay.expected - pay.collected);
+                unpaidRidersCount += pay.unpaidRiders;
+
+                if (l.date) {
+                    const [y, m, d] = l.date.split('-').map(Number);
+                    const ld = new Date(y, m - 1, d);
+                    if (ld >= startOfWeek && ld <= endOfWeek) thisWeekCount++;
+                    if (l.isRecurring && l.date >= todayISO) upcomingRecurringCount++;
+                }
+            });
+
+            document.getElementById('stat-total-lessons').textContent = totalLessons;
+            document.getElementById('stat-total-attendees').textContent = `${totalAttendees} total rider${totalAttendees === 1 ? '' : 's'}`;
+            document.getElementById('stat-this-week').textContent = thisWeekCount;
+            document.getElementById('stat-recurring-sub').textContent = `${upcomingRecurringCount} upcoming recurring`;
+            document.getElementById('stat-collected').textContent = formatMoney(totalCollected);
+            document.getElementById('stat-paid-riders').textContent = `${paidRidersCount} rider${paidRidersCount === 1 ? '' : 's'} paid`;
+            document.getElementById('stat-unpaid').textContent = formatMoney(totalUnpaid);
+            document.getElementById('stat-unpaid-count').textContent = `${unpaidRidersCount} rider${unpaidRidersCount === 1 ? '' : 's'} unpaid`;
+        }
+
+        // List Filtering & Card Rendering
+        function resetFilters() {
+            const s = document.getElementById('filter-search');
+            const t = document.getElementById('filter-type');
+            const d = document.getElementById('filter-discipline');
+            const st = document.getElementById('filter-status');
+            if (s) s.value = '';
+            if (t) t.value = 'all';
+            if (d) d.value = 'all';
+            if (st) st.value = 'all';
+            renderLessons();
+        }
+
+        function toggleExpandLesson(id) {
+            if (expandedLessonIds.has(id)) expandedLessonIds.delete(id);
+            else expandedLessonIds.add(id);
+            renderLessons();
+            if (currentTab === 'calendar') renderSelectedDayLessons();
+            lucide.createIcons();
+        }
+
+        function toggleAttendeePaid(lessonId, attId, checked) {
+            const lesson = lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+            const att = (lesson.attendees || []).find(a => a.id === attId);
+            if (!att) return;
+            att.paid = checked;
+            lesson.paid = lesson.attendees.every(a => Boolean(a.paid));
+            persistData();
+        }
+
+        function toggleAllLessonPaid(lessonId) {
+            const lesson = lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+            const allPaid = (lesson.attendees || []).every(a => Boolean(a.paid));
+            const nextState = !allPaid;
+            (lesson.attendees || []).forEach(a => { a.paid = nextState; });
+            lesson.paid = nextState;
+            persistData();
+        }
+
+        function toggleAttendeeDone(lessonId, attId, checked) {
+            const lesson = lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+            const att = (lesson.attendees || []).find(a => a.id === attId);
+            if (!att) return;
+            att.done = checked;
+            persistData();
+        }
+
+        function toggleRun(lessonId, attId, runIndex) {
+            const lesson = lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+            const att = (lesson.attendees || []).find(a => a.id === attId);
+            if (!att) return;
+            if (!Array.isArray(att.runs)) att.runs = [false, false, false];
+            att.runs[runIndex] = !att.runs[runIndex];
+            persistData();
+        }
+
+        function adjustRunCount(lessonId, attId, delta) {
+            const lesson = lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+            const att = (lesson.attendees || []).find(a => a.id === attId);
+            if (!att) return;
+            if (!Array.isArray(att.runs)) att.runs = [false, false, false];
+            if (delta > 0 && att.runs.length < 15) att.runs.push(false);
+            if (delta < 0 && att.runs.length > 1) att.runs.pop();
+            persistData();
+        }
+
+        function deleteLesson(lessonId) {
+            openConfirmModal(
+                'Delete Lesson',
+                'Are you sure you want to permanently delete this lesson?',
+                () => {
+                    lessons = lessons.filter(l => l.id !== lessonId);
+                    expandedLessonIds.delete(lessonId);
+                    persistData();
+                    showToast('Lesson deleted.');
+                }
+            );
+        }
+
+        function buildLessonCardHTML(l) {
+            const isExpanded = expandedLessonIds.has(l.id);
+            const pay = getLessonPaymentSummary(l);
+            const statusBadge = pay.status === 'paid'
+                ? 'bg-sage-100 text-sage-dark border-sage/30'
+                : pay.status === 'partial'
+                ? 'bg-tan-100 text-tan-dark border-tan/50'
+                : 'bg-stone-100 text-stone-600 border-stone-200';
+            const statusLabel = pay.status === 'paid' ? 'Paid' : pay.status === 'partial' ? 'Partial' : 'Unpaid';
+
+            const attendeesHTML = (l.attendees || []).map(a => {
+                const runs = Array.isArray(a.runs) ? a.runs : [false, false, false];
+                const doneRuns = runs.filter(Boolean).length;
+                return `
+                <div class="p-3 rounded-xl bg-cream/60 border border-stone-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3 min-w-0">
+                        <label class="flex items-center gap-1.5 cursor-pointer" title="Mark rider attended/done">
+                            <input type="checkbox" ${a.done ? 'checked' : ''} onchange="toggleAttendeeDone('${l.id}','${a.id}',this.checked)" class="w-4 h-4 accent-sage rounded">
+                            <span class="font-semibold text-sm text-sage-dark ${a.done ? 'line-through opacity-60' : ''}">${escapeHTML(a.name)}</span>
+                        </label>
+                        ${a.horse ? `<span class="text-xs px-2 py-0.5 rounded-full bg-white border border-stone-200 text-tan-dark font-medium">${escapeHTML(a.horse)}</span>` : ''}
+                        <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer transition text-xs font-semibold ${a.paid ? 'bg-sage-100 border-sage/40 text-sage-dark' : 'bg-white border-stone-200 text-stone-600 hover:bg-tan-50'}">
+                            <input type="checkbox" ${a.paid ? 'checked' : ''} onchange="toggleAttendeePaid('${l.id}','${a.id}',this.checked)" class="w-3.5 h-3.5 accent-sage rounded">
+                            <span>Paid (${formatMoney(pay.price)})</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-semibold text-stone-500 mr-1">Runs (${doneRuns}/${runs.length}):</span>
+                        ${runs.map((r, idx) => `
+                            <label class="cursor-pointer select-none">
+                                <input type="checkbox" class="run-checkbox sr-only" ${r ? 'checked' : ''} onchange="toggleRun('${l.id}','${a.id}',${idx})">
+                                <span class="inline-flex items-center justify-center px-2 py-1 text-[11px] font-bold rounded-lg border border-stone-300 bg-white text-stone-600 transition">R${idx + 1}</span>
+                            </label>
+                        `).join('')}
+                        <button type="button" onclick="adjustRunCount('${l.id}','${a.id}',1)" class="px-2 py-1 rounded-lg bg-sage-50 hover:bg-sage text-sage-dark hover:text-white text-[11px] font-bold border border-sage/30 transition" title="Add run">+ Run</button>
+                        <button type="button" onclick="adjustRunCount('${l.id}','${a.id}',-1)" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 text-[11px] font-bold transition" title="Remove run">−</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden transition">
+                <div onclick="toggleExpandLesson('${l.id}')" class="px-4 sm:px-5 py-4 cursor-pointer hover:bg-cream/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-serif font-bold text-base text-sage-dark">${formatDisplayDate(l.date)}</span>
+                            <span class="text-xs font-semibold text-stone-500">${formatTime12h(l.time)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getTypeBadgeClass(l.type)}">${escapeHTML(l.type)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-cream border border-stone-200 text-stone-600">${escapeHTML(l.discipline)}</span>
+                            ${l.isRecurring ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-salt-50 text-salt-dark border border-salt/30 inline-flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i> Recurring</span>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 text-xs text-stone-500">
+                            <span>${pay.totalRiders} rider${pay.totalRiders === 1 ? '' : 's'}</span>
+                            <span class="font-semibold text-sage-dark">Collected: ${formatMoney(pay.collected)} / ${formatMoney(pay.expected)} (${pay.paidRiders} of ${pay.totalRiders} paid)</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0" onclick="event.stopPropagation()">
+                        <button onclick="toggleAllLessonPaid('${l.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${statusBadge}" title="Click to toggle Mark All Paid">
+                            ${statusLabel}
+                        </button>
+                        <button onclick="openLessonModal('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-sage-dark hover:bg-stone-100 transition" title="Edit lesson">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteLesson('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete lesson">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="toggleExpandLesson('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-sage-dark transition">
+                            <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                ${isExpanded ? `
+                <div class="px-4 sm:px-5 pb-4 pt-2 border-t border-stone-100 space-y-2.5">
+                    ${attendeesHTML}
+                    ${l.notes ? `<p class="text-xs text-stone-500 italic bg-tan-50/50 border border-tan/30 rounded-xl px-3 py-2">${escapeHTML(l.notes)}</p>` : ''}
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
+                        <span class="text-xs font-semibold text-sage-dark">Lesson Tally: ${formatMoney(pay.collected)} collected / ${formatMoney(pay.expected)} expected</span>
+                        <button type="button" onclick="toggleAllLessonPaid('${l.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-50 hover:bg-sage text-sage-dark hover:text-white border border-sage/30 transition">
+                            ${pay.status === 'paid' ? 'Mark All Unpaid' : 'Mark All Paid'}
+                        </button>
+                    </div>
+                </div>` : ''}
+            </div>`;
+        }
+
+        function renderLessons() {
+            const listEl = document.getElementById('lessons-list');
+            if (!listEl) return;
+            const search = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('filter-type')?.value || 'all';
+            const discFilter = document.getElementById('filter-discipline')?.value || 'all';
+            const statusFilter = document.getElementById('filter-status')?.value || 'all';
+
+            const filtered = lessons.filter(l => {
+                if (typeFilter !== 'all' && l.type !== typeFilter) return false;
+                if (discFilter !== 'all' && l.discipline !== discFilter) return false;
+                if (statusFilter !== 'all') {
+                    const pay = getLessonPaymentSummary(l);
+                    if (pay.status !== statusFilter) return false;
+                }
+                if (search) {
+                    const haystack = [
+                        l.type, l.discipline, l.notes,
+                        ...(l.attendees || []).flatMap(a => [a.name, a.horse])
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(search)) return false;
+                }
+                return true;
+            }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-stone-200/80 text-sm text-stone-500">No lessons match your filters.</div>`;
+                return;
+            }
+            listEl.innerHTML = filtered.map(buildLessonCardHTML).join('');
+            lucide.createIcons();
+        }
+
+        function renderUpcomingEvents() {
+            const container = document.getElementById('dashboard-upcoming-list');
+            if (!container) return;
+            const todayISO = formatDateISO(new Date());
+            const upcoming = lessons
+                .filter(l => l.date >= todayISO)
+                .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+                .slice(0, 6);
+
+            if (upcoming.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center text-sm text-stone-500">
+                        No upcoming lessons scheduled yet.
+                        <button onclick="openLessonModal()" class="block mx-auto mt-2 px-3 py-1.5 rounded-lg bg-sage text-white text-xs font-semibold hover:bg-sage-dark transition">Schedule Lesson</button>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = upcoming.map(l => {
+                const badge = getRelativeDateBadge(l.date);
+                const riders = (l.attendees || []).length;
+                const pay = getLessonPaymentSummary(l);
+                return `
+                <div class="px-5 py-3.5 hover:bg-cream/60 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${badge.cls}">${badge.label}</span>
+                            <span class="text-xs font-semibold text-stone-700">${formatTime12h(l.time)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getTypeBadgeClass(l.type)}">${escapeHTML(l.type)}</span>
+                            <span class="text-xs text-stone-500">• ${escapeHTML(l.discipline)}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 text-xs text-stone-500">
+                            <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${riders} rider${riders === 1 ? '' : 's'}</span>
+                            <span class="font-medium ${pay.status === 'paid' ? 'text-sage' : 'text-tan-dark'}">${formatMoney(pay.collected)} / ${formatMoney(pay.expected)} paid</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="jumpToLesson('${l.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sage-50 hover:bg-sage text-sage-dark hover:text-white border border-sage/30 transition">
+                            View
+                        </button>
+                        <button onclick="openLessonModal('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-sage-dark hover:bg-stone-100 transition" title="Edit lesson">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderRecurringSeries() {
+            const container = document.getElementById('dashboard-recurring-list');
+            if (!container) return;
+            const todayISO = formatDateISO(new Date());
+            const recurringLessons = lessons.filter(l => l.isRecurring);
+
+            if (recurringLessons.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center text-sm text-stone-500">
+                        No recurring private lessons set up yet.
+                    </div>`;
+                return;
+            }
+
+            // Group by primary client name + time + discipline
+            const groups = {};
+            recurringLessons.forEach(l => {
+                const clientKey = (l.attendees || []).map(a => a.name.trim()).filter(Boolean).sort().join(', ') || 'Unassigned';
+                const key = `${clientKey}|${l.time}|${l.discipline}`;
+                if (!groups[key]) {
+                    groups[key] = {
+                        clientName: clientKey,
+                        horses: new Set(),
+                        time: l.time,
+                        discipline: l.discipline,
+                        daysOfWeek: new Set(),
+                        upcomingDates: [],
+                        collected: 0,
+                        expected: 0,
+                        firstUpcomingId: null
+                    };
+                }
+                const g = groups[key];
+                (l.attendees || []).forEach(a => { if (a.horse) g.horses.add(a.horse.trim()); });
+                const [y, m, d] = l.date.split('-').map(Number);
+                g.daysOfWeek.add(new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short' }) + 's');
+                const pay = getLessonPaymentSummary(l);
+                g.collected += pay.collected;
+                g.expected += pay.expected;
+                if (l.date >= todayISO) {
+                    g.upcomingDates.push({ date: l.date, id: l.id });
+                }
+            });
+
+            const seriesList = Object.values(groups).map(g => {
+                g.upcomingDates.sort((a, b) => a.date.localeCompare(b.date));
+                return g;
+            }).sort((a, b) => b.upcomingDates.length - a.upcomingDates.length);
+
+            container.innerHTML = seriesList.map(g => {
+                const dayPattern = Array.from(g.daysOfWeek).join(' & ');
+                const next = g.upcomingDates[0];
+                const horseText = g.horses.size ? Array.from(g.horses).join(', ') : '';
+                return `
+                <div class="px-5 py-3.5 hover:bg-salt-50/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-sm text-sage-dark">${escapeHTML(g.clientName)}</span>
+                            ${horseText ? `<span class="text-xs text-tan-dark">(${escapeHTML(horseText)})</span>` : ''}
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-cream border border-stone-200 text-stone-600">${escapeHTML(g.discipline)}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 text-xs text-stone-500">
+                            <span class="font-medium text-salt-dark">${dayPattern} @ ${formatTime12h(g.time)}</span>
+                            <span>${g.upcomingDates.length} upcoming</span>
+                            <span class="text-sage font-medium">${formatMoney(g.collected)} / ${formatMoney(g.expected)} paid</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        ${next ? `
+                        <button onclick="jumpToLesson('${next.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-salt-50 hover:bg-salt text-salt-dark hover:text-white border border-salt/30 transition">
+                            Next: ${new Date(next.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </button>` : `<span class="text-[11px] text-stone-400 italic">Series complete</span>`}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function getRelativeDateBadge(isoDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const target = new Date(y, m - 1, d);
+            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) return { label: 'Today', cls: 'bg-sage text-white' };
+            if (diffDays === 1) return { label: 'Tomorrow', cls: 'bg-tan text-sage-dark' };
+            return {
+                label: target.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+                cls: 'bg-stone-100 text-stone-700 border border-stone-200'
+            };
+        }
+
+        function jumpToLesson(id) {
+            expandedLessonIds.add(id);
+            switchTab('list');
+            setTimeout(() => {
+                renderLessons();
+                lucide.createIcons();
+            }, 50);
+        }
+
+        function setClientSort(sortBy) {
+            clientSortBy = sortBy;
+            ['paid', 'lessons', 'runs'].forEach(key => {
+                const pill = document.getElementById(`sort-pill-${key}`);
+                if (!pill) return;
+                if (key === sortBy) {
+                    pill.className = 'flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sage text-white shadow-sm';
+                } else {
+                    pill.className = 'flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-stone-600 hover:text-sage-dark';
+                }
+            });
+            renderBestClients();
+        }
+
+        function renderDashboard() {
+            renderUpcomingEvents();
+            renderRecurringSeries();
+            renderBestClients();
+        }
+
+        function openNewRecurringLessonModal() {
+            openLessonModal();
+            selectLessonType('Private Lesson', true);
+            const recToggle = document.getElementById('input-recurring-toggle');
+            if (recToggle) {
+                recToggle.checked = true;
+                toggleRecurringFields();
+            }
+        }
+
+        function toggleRecurringFields() {
+            const on = document.getElementById('input-recurring-toggle').checked;
+            document.getElementById('recurring-fields').classList.toggle('hidden', !on);
+            if (on) {
+                const baseTime = document.getElementById('input-time').value;
+                if (baseTime && !document.getElementById('input-recurring-time').value) {
+                    document.getElementById('input-recurring-time').value = baseTime;
+                }
+                // Pre-check the weekday of the currently selected date if none checked
+                const anyChecked = document.querySelectorAll('.recurring-day:checked').length > 0;
+                const dateVal = document.getElementById('input-date').value;
+                if (!anyChecked && dateVal) {
+                    const [y, m, d] = dateVal.split('-').map(Number);
+                    const dow = new Date(y, m - 1, d).getDay();
+                    const cb = document.querySelector(`.recurring-day[value="${dow}"]`);
+                    if (cb) cb.checked = true;
+                }
+            }
+        }
+
+        // Dynamic Attendee Rows inside Modal
+        function toggleAllModalAttendeesPaid(checked) {
+            document.querySelectorAll('.att-paid').forEach(cb => { cb.checked = checked; });
+        }
+
+        function syncModalMarkAllPaid() {
+            const boxes = Array.from(document.querySelectorAll('.att-paid'));
+            const allChecked = boxes.length > 0 && boxes.every(cb => cb.checked);
+            document.getElementById('input-paid').checked = allChecked;
+        }
+
+        function addAttendeeRow(data = {}) {
+            const list = document.getElementById('attendees-form-list');
+            const row = document.createElement('div');
+            row.className = 'attendee-row flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-2.5 rounded-xl border border-stone-200/80';
+            const runsCount = data.runs ? data.runs.length : 3;
+            const isPaid = Boolean(data.paid);
+            row.innerHTML = `
+                <input type="text" class="att-name flex-1 px-3 py-2 bg-cream/60 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sage/30"
+                    placeholder="Client name *" value="${escapeHTML(data.name || '')}" required>
+                <input type="text" class="att-horse sm:w-32 px-3 py-2 bg-cream/60 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sage/30"
+                    placeholder="Horse (optional)" value="${escapeHTML(data.horse || '')}">
+                <div class="flex items-center gap-2">
+                    <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-stone-200 bg-cream/60 cursor-pointer hover:bg-sage-50 transition text-xs font-semibold text-sage-dark whitespace-nowrap">
+                        <input type="checkbox" class="att-paid w-3.5 h-3.5 accent-sage rounded" ${isPaid ? 'checked' : ''} onchange="syncModalMarkAllPaid()">
+                        <span>Paid</span>
+                    </label>
+                    <label class="text-[11px] text-stone-500 whitespace-nowrap">Runs:</label>
+                    <input type="number" class="att-runs w-14 px-2 py-2 bg-cream/60 border border-stone-200 rounded-lg text-sm text-center"
+                        min="1" max="15" value="${runsCount}">
+                    <button type="button" onclick="removeAttendeeRow(this)" class="p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Remove client">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <input type="hidden" class="att-id" value="${escapeHTML(data.id || '')}">
+                <input type="hidden" class="att-done" value="${data.done ? 'true' : 'false'}">
+                <input type="hidden" class="att-runs-state" value='${JSON.stringify(data.runs || [])}'>
+            `;
+            list.appendChild(row);
+            syncModalMarkAllPaid();
+            lucide.createIcons();
+        }
+
+        function removeAttendeeRow(btn) {
+            const list = document.getElementById('attendees-form-list');
+            if (list.children.length <= 1) {
+                showToast('A lesson needs at least one client.', 'error');
+                return;
+            }
+            btn.closest('.attendee-row').remove();
+        }
+
+        function openLessonModal(editId = null) {
+            const modal = document.getElementById('lesson-modal');
+            const backdrop = modal.querySelector('.modal-backdrop');
+            const panel = modal.querySelector('.modal-panel');
+            document.getElementById('lesson-form').reset();
+            document.getElementById('attendees-form-list').innerHTML = '';
+            document.getElementById('input-recurring-toggle').checked = false;
+            document.getElementById('recurring-fields').classList.add('hidden');
+            document.querySelectorAll('.recurring-day').forEach(cb => cb.checked = false);
+
+            if (editId) {
+                const l = lessons.find(x => x.id === editId);
+                if (!l) return;
+                document.getElementById('modal-title').textContent = 'Edit Lesson';
+                document.getElementById('lesson-id').value = l.id;
+                document.getElementById('input-date').value = l.date;
+                document.getElementById('input-time').value = l.time;
+                document.getElementById('input-discipline').value = l.discipline;
+                document.getElementById('input-price').value = l.price;
+                document.getElementById('input-paid').checked = Boolean(l.paid);
+                document.getElementById('input-notes').value = l.notes || '';
+                selectLessonType(l.type, false);
+                (l.attendees || []).forEach(a => addAttendeeRow(a));
+                if (!l.attendees || l.attendees.length === 0) addAttendeeRow();
+            } else {
+                document.getElementById('modal-title').textContent = 'New Lesson';
+                document.getElementById('lesson-id').value = '';
+                document.getElementById('input-date').value = formatDateISO(new Date());
+                document.getElementById('input-time').value = '09:00';
+                document.getElementById('input-discipline').value = 'Ranch Sorting';
+                document.getElementById('input-paid').checked = false;
+                selectLessonType('Group Lesson', true);
+                addAttendeeRow();
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('translate-y-8', 'sm:translate-y-4', 'opacity-0');
+            });
+        }
+
+        function closeLessonModal() {
+            const modal = document.getElementById('lesson-modal');
+            const backdrop = modal.querySelector('.modal-backdrop');
+            const panel = modal.querySelector('.modal-panel');
+            backdrop.classList.add('opacity-0');
+            panel.classList.add('translate-y-8', 'sm:translate-y-4', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        function saveLesson(e) {
+            e.preventDefault();
+            const id = document.getElementById('lesson-id').value;
+            const date = document.getElementById('input-date').value;
+            const time = document.getElementById('input-time').value;
+            const type = document.getElementById('input-type').value;
+            const discipline = document.getElementById('input-discipline').value;
+            const price = parseFloat(document.getElementById('input-price').value) || 0;
+            const paid = document.getElementById('input-paid').checked;
+            const notes = document.getElementById('input-notes').value.trim();
+
+            const attendees = Array.from(document.querySelectorAll('.attendee-row')).map(row => {
+                const name = row.querySelector('.att-name').value.trim();
+                const horse = row.querySelector('.att-horse').value.trim();
+                const attPaid = row.querySelector('.att-paid').checked;
+                const targetRuns = Math.max(1, parseInt(row.querySelector('.att-runs').value, 10) || 3);
+                const existingId = row.querySelector('.att-id').value;
+                const existingDone = row.querySelector('.att-done').value === 'true';
+                let existingRuns = [];
+                try { existingRuns = JSON.parse(row.querySelector('.att-runs-state').value || '[]'); } catch {}
+
+                const runs = Array.from({ length: targetRuns }, (_, i) => Boolean(existingRuns[i]));
+                return { id: existingId || generateId('att'), name, horse, done: existingDone, paid: attPaid, runs };
+            }).filter(a => a.name);
+
+            if (attendees.length === 0) {
+                showToast('Please enter at least one client name.', 'error');
+                return;
+            }
+            const allAttendeesPaid = attendees.every(a => Boolean(a.paid));
+            const isRecurring = !id && type === 'Private Lesson' && document.getElementById('input-recurring-toggle').checked;
+            if (isRecurring) {
+                const selectedDays = Array.from(document.querySelectorAll('.recurring-day:checked')).map(cb => parseInt(cb.value, 10));
+                if (selectedDays.length === 0) {
+                    showToast('Select at least one day of the week for recurring lessons.', 'error');
+                    return;
+                }
+                const weeks = parseInt(document.getElementById('input-recurring-weeks').value, 10) || 4;
+                const recTime = document.getElementById('input-recurring-time').value || time;
+                const [y, m, d] = date.split('-').map(Number);
+                const startDate = new Date(y, m - 1, d);
+                let createdCount = 0;
+
+                for (let offset = 0; offset < weeks * 7; offset++) {
+                    const current = new Date(startDate);
+                    current.setDate(startDate.getDate() + offset);
+                    if (selectedDays.includes(current.getDay())) {
+                        const newLesson = {
+                            id: generateId(),
+                            date: formatDateISO(current),
+                            time: recTime,
+                            type,
+                            discipline,
+                            price,
+                            paid: offset === 0 ? allAttendeesPaid : false,
+                            isRecurring: true,
+                            notes,
+                            attendees: attendees.map(a => ({ ...a, id: generateId('att'), done: false, paid: offset === 0 ? a.paid : false, runs: a.runs.map(() => false) }))
+                        };
+                        lessons.unshift(newLesson);
+                        if (createdCount === 0) expandedLessonIds.add(newLesson.id);
+                        createdCount++;
+                    }
+                }
+                closeLessonModal();
+                persistData();
+                showToast(`Created ${createdCount} recurring private lessons!`);
+                return;
+            }
+
+            const entry = {
+                id: id || generateId(),
+                date, time, type, discipline, price,
+                paid: allAttendeesPaid,
+                isRecurring: id ? (lessons.find(l => l.id === id)?.isRecurring || false) : false,
+                notes, attendees
+            };
+
+            if (id) {
+                const idx = lessons.findIndex(l => l.id === id);
+                if (idx !== -1) lessons[idx] = entry;
+                showToast('Lesson updated.');
+            } else {
+                lessons.unshift(entry);
+                expandedLessonIds.add(entry.id);
+                showToast('Lesson saved!');
+            }
+
+            closeLessonModal();
+            persistData();
+        }
+
+        // Calendar View
+        function changeMonth(delta) {
+            calendarDate.setMonth(calendarDate.getMonth() + delta);
+            renderCalendar();
+        }
+        function goToToday() {
+            calendarDate = new Date();
+            selectedCalendarDay = formatDateISO(calendarDate);
+            renderCalendar();
+        }
+        function renderCalendar() {
+            const year = calendarDate.getFullYear();
+            const month = calendarDate.getMonth();
+            document.getElementById('calendar-month-year').textContent =
+                calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayISO = formatDateISO(new Date());
+
+            const map = {};
+            lessons.forEach(l => {
+                if (!map[l.date]) map[l.date] = [];
+                map[l.date].push(l);
+            });
+
+            let html = '';
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div class="min-h-[64px] sm:min-h-[86px] bg-stone-50/60"></div>`;
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayLessons = map[iso] || [];
+                const isToday = iso === todayISO;
+                const isSelected = iso === selectedCalendarDay;
+
+                html += `
+                <div onclick="selectCalendarDay('${iso}')" class="min-h-[64px] sm:min-h-[86px] p-1.5 cursor-pointer transition ${isSelected ? 'bg-sage-50 ring-2 ring-inset ring-sage' : 'hover:bg-cream'}">
+                    <div class="flex items-center justify-between">
+                        <span class="w-6 h-6 text-xs font-semibold rounded-full flex items-center justify-center ${isToday ? 'bg-tan text-sage-dark' : 'text-stone-700'}">${d}</span>
+                        ${dayLessons.length ? `<span class="text-[10px] font-bold text-sage-dark bg-sage-100 px-1.5 rounded-full sm:hidden">${dayLessons.length}</span>` : ''}
+                    </div>
+                    <div class="hidden sm:flex flex-col gap-1 mt-1">
+                        ${dayLessons.slice(0, 2).map(l => `
+                            <div class="text-[10px] px-1.5 py-0.5 rounded text-white truncate ${l.type === 'Private Lesson' ? 'bg-salt' : l.type === 'Clinic' ? 'bg-tan-dark' : 'bg-sage'}">
+                                ${formatTime12h(l.time)} ${escapeHTML(l.discipline)}
+                            </div>
+                        `).join('')}
+                        ${dayLessons.length > 2 ? `<div class="text-[10px] text-stone-500 pl-1">+${dayLessons.length - 2} more</div>` : ''}
+                    </div>
+                </div>`;
+            }
+            document.getElementById('calendar-grid').innerHTML = html;
+            renderSelectedDayLessons();
+        }
+        function selectCalendarDay(iso) {
+            selectedCalendarDay = iso;
+            renderCalendar();
+        }
+        function renderSelectedDayLessons() {
+            document.getElementById('selected-day-title').textContent = `Sessions on ${formatDisplayDate(selectedCalendarDay)}`;
+            const listEl = document.getElementById('selected-day-list');
+            const items = lessons.filter(l => l.date === selectedCalendarDay).sort((a, b) => a.time.localeCompare(b.time));
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="bg-white rounded-xl p-6 text-center border border-stone-200 text-sm text-stone-500">No lessons scheduled for this day.</div>`;
+                return;
+            }
+            listEl.innerHTML = items.map(buildLessonCardHTML).join('');
+            lucide.createIcons();
+        }
+
+        // CSV Export
+        function exportToCSV() {
+            if (lessons.length === 0) {
+                showToast('No lessons to export.', 'error');
+                return;
+            }
+            const headers = ['Date', 'Time', 'Lesson Type', 'Discipline', 'Price per Rider ($)', 'Lesson Status', 'Lesson Total Collected ($)', 'Lesson Expected ($)', 'Recurring', 'Client Name', 'Horse', 'Rider Paid', 'Rider Amount Paid ($)', 'Attended/Done', 'Runs Completed', 'Target Runs', 'Notes'];
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const rows = [];
+
+            lessons.forEach(l => {
+                const pay = getLessonPaymentSummary(l);
+                const statusLabel = pay.status === 'paid' ? 'Paid' : pay.status === 'partial' ? 'Partial' : 'Unpaid';
+                (l.attendees || [{ name: '', horse: '', done: false, paid: false, runs: [] }]).forEach(a => {
+                    const runs = a.runs || [];
+                    const riderPaid = Boolean(a.paid);
+                    rows.push([
+                        l.date, l.time, l.type, l.discipline, pay.price.toFixed(2),
+                        statusLabel, pay.collected.toFixed(2), pay.expected.toFixed(2),
+                        l.isRecurring ? 'Yes' : 'No',
+                        a.name, a.horse || '',
+                        riderPaid ? 'Paid' : 'Unpaid',
+                        riderPaid ? pay.price.toFixed(2) : '0.00',
+                        a.done ? 'Yes' : 'No',
+                        runs.filter(Boolean).length, runs.length, l.notes || ''
+                    ].map(esc).join(','));
+                });
+            });
+
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `jr-horses-lessons-${formatDateISO(new Date())}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV exported!');
+        }
+
+        // Boot
+        document.addEventListener('DOMContentLoaded', () => {
+            initRecurringDayCheckboxes();
+            loadData();
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>
