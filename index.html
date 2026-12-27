@@ -581,9 +581,13 @@
                     <button type="button" onclick="saveSheetsUrl()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">
                         Save URL
                     </button>
-                    <button type="button" id="btn-sync-sheets" onclick="backupToGoogleSheets()" class="flex-1 px-4 py-2 rounded-xl text-xs font-semibold bg-sage hover:bg-sage-dark text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                    <button type="button" id="btn-pull-sheets" onclick="pullFromGoogleSheets()" class="flex-1 px-3.5 py-2 rounded-xl text-xs font-semibold bg-salt hover:bg-salt-dark text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="cloud-download" class="w-4 h-4"></i>
+                        <span>Pull from Sheets</span>
+                    </button>
+                    <button type="button" id="btn-sync-sheets" onclick="backupToGoogleSheets()" class="flex-1 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sage hover:bg-sage-dark text-white shadow-sm transition flex items-center justify-center gap-1.5">
                         <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-                        <span>Backup to Google Sheets Now</span>
+                        <span>Push to Sheets</span>
                     </button>
                 </div>
 
@@ -601,7 +605,7 @@
                         <li>Paste the script (click <strong>Copy Script</strong> above) and click Save.</li>
                         <li>Click <strong>Deploy → New deployment</strong> → choose <strong>Web app</strong>.</li>
                         <li>Set <em>Who has access</em> to <strong>Anyone</strong>, click Deploy, and copy the Web App URL.</li>
-                        <li>Paste that URL above and click <strong>Backup to Google Sheets Now</strong>.</li>
+                        <li>Paste that URL above and use <strong>Push to Sheets</strong> or <strong>Pull from Sheets</strong> to sync between devices.</li>
                     </ol>
                 </div>
             </div>
@@ -1158,6 +1162,87 @@
                         </button>
                         <button onclick="addLessonToGoogleCalendar('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-salt-dark hover:bg-salt-50 transition" title="Add to Google Calendar">
                             <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="openLessonModal('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-sage-dark hover:bg-stone-100 transition" title="Edit lesson">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteLesson('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete lesson">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-stone-400 ml-1"></i>
+                    </div>
+                </div>
+                ${isExpanded ? `
+                <div class="px-4 sm:px-5 pb-4 pt-2 border-t border-stone-100 space-y-2.5 bg-white">
+                    ${attendeesHTML}
+                    ${l.notes ? `<p class="text-xs text-stone-600 bg-tan-50/60 border border-tan/30 rounded-xl px-3 py-2"><strong>Notes:</strong> ${escapeHTML(l.notes)}</p>` : ''}
+                </div>` : ''}
+            </div>`;
+        }
+
+        function renderLessons() {
+            const container = document.getElementById('lessons-list');
+            if (!container) return;
+            const query = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('filter-type')?.value || 'all';
+            const discFilter = document.getElementById('filter-discipline')?.value || 'all';
+            const statusFilter = document.getElementById('filter-status')?.value || 'all';
+
+            const filtered = lessons.filter(l => {
+                if (typeFilter !== 'all' && l.type !== typeFilter) return false;
+                if (discFilter !== 'all' && l.discipline !== discFilter) return false;
+                if (statusFilter !== 'all' && getLessonPaymentSummary(l).status !== statusFilter) return false;
+                if (query) {
+                    const haystack = [
+                        l.type, l.discipline, l.notes,
+                        ...(l.attendees || []).flatMap(a => [a.name, a.horse])
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-stone-200/80 text-sm text-stone-500">No lessons match your filters.</div>`;
+                return;
+            }
+            container.innerHTML = filtered.map(buildLessonCardHTML).join('');
+            lucide.createIcons();
+        }
+
+        function renderUpcomingEvents() {
+            const container = document.getElementById('dashboard-upcoming-list');
+            if (!container) return;
+            const todayISO = formatDateISO(new Date());
+            const upcoming = lessons
+                .filter(l => l.date >= todayISO)
+                .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+                .slice(0, 6);
+
+            if (upcoming.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-sm text-stone-500">No upcoming lessons or events scheduled.</div>`;
+                return;
+            }
+
+            container.innerHTML = upcoming.map(l => {
+                const badge = getRelativeDateBadge(l.date);
+                const pay = getLessonPaymentSummary(l);
+                return `
+                <div class="px-5 py-3.5 hover:bg-sage-50/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge.cls}">${badge.label}</span>
+                            <span class="text-xs font-semibold text-stone-500">${formatTime12h(l.time)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getTypeBadgeClass(l.type)}">${escapeHTML(l.type)}</span>
+                            <span class="text-xs font-medium text-stone-600">${escapeHTML(l.discipline)}</span>
+                        </div>
+                        <p class="text-xs text-stone-500">
+                            ${pay.totalRiders} rider${pay.totalRiders === 1 ? '' : 's'} • <span class="font-semibold text-sage-dark">${formatMoney(pay.collected)} / ${formatMoney(pay.expected)} paid</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="jumpToLesson('${l.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sage-50 hover:bg-sage text-sage-dark hover:text-white border border-sage/30 transition">
+                            View
                         </button>
                         <button onclick="openLessonModal('${l.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-sage-dark hover:bg-stone-100 transition" title="Edit lesson">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -1816,6 +1901,14 @@
   return ContentService
     .createTextOutput(JSON.stringify({ status: 'ok', count: rows.length }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var values = sheet.getDataRange().getValues();
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', rows: values }))
+    .setMimeType(ContentService.MimeType.JSON);
 }`;
             const ta = document.createElement('textarea');
             ta.value = script;
@@ -1823,7 +1916,105 @@
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
-            showToast('Apps Script copied! Paste into Extensions > Apps Script.');
+            showToast('2-way Apps Script copied! Update your deployment.');
+        }
+
+        async function pullFromGoogleSheets() {
+            const urlInput = document.getElementById('sheets-webhook-url');
+            const url = urlInput.value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('Paste your Google Apps Script Web App URL first.', 'error');
+                return;
+            }
+            localStorage.setItem(SHEETS_URL_KEY, url);
+
+            const btn = document.getElementById('btn-pull-sheets');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>Pulling...</span>';
+
+            try {
+                const res = await fetch(url, { method: 'GET' });
+                if (!res.ok) throw new Error('Network error');
+                const data = await res.json();
+                const rows = data.rows || [];
+                if (rows.length <= 1) {
+                    showToast('No lesson rows found in the Google Sheet.', 'error');
+                    return;
+                }
+
+                // Group flat sheet rows back into lesson objects (skip header row 0)
+                const lessonMap = {};
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    const date = String(r[0] || '').trim();
+                    const time = String(r[1] || '09:00').trim();
+                    const type = String(r[2] || 'Group Lesson').trim();
+                    const discipline = String(r[3] || 'Ranch Sorting').trim();
+                    const price = parseFloat(r[4]) || DEFAULT_PRICES[type] || 80;
+                    const isRecurring = String(r[8] || '').toLowerCase() === 'yes';
+                    const clientName = String(r[9] || '').trim();
+                    const horse = String(r[10] || '').trim();
+                    const riderPaid = String(r[11] || '').toLowerCase() === 'paid';
+                    const done = String(r[13] || '').toLowerCase() === 'yes';
+                    const runsDone = Math.max(0, parseInt(r[14], 10) || 0);
+                    const targetRuns = Math.max(1, parseInt(r[15], 10) || 3);
+                    const notes = String(r[16] || '').trim();
+
+                    if (!date) continue;
+                    const key = `${date}|${time}|${type}|${discipline}|${notes}`;
+                    if (!lessonMap[key]) {
+                        lessonMap[key] = {
+                            id: generateId('sync'),
+                            date,
+                            time,
+                            type,
+                            discipline,
+                            price,
+                            paid: false,
+                            isRecurring,
+                            notes,
+                            attendees: []
+                        };
+                    }
+                    if (clientName) {
+                        const runs = Array.from({ length: Math.max(targetRuns, runsDone) }, (_, idx) => idx < runsDone);
+                        lessonMap[key].attendees.push({
+                            id: generateId('att'),
+                            name: clientName,
+                            horse,
+                            done,
+                            paid: riderPaid,
+                            runs
+                        });
+                    }
+                }
+
+                const pulledLessons = Object.values(lessonMap).map(l => ({
+                    ...l,
+                    paid: l.attendees.length > 0 && l.attendees.every(a => a.paid)
+                }));
+
+                if (pulledLessons.length === 0) {
+                    showToast('Could not parse any lessons from the sheet.', 'error');
+                    return;
+                }
+
+                lessons = pulledLessons;
+                expandedLessonIds = new Set(lessons.length ? [lessons[0].id] : []);
+                persistData();
+
+                const stamp = new Date().toLocaleString();
+                localStorage.setItem(SHEETS_LAST_SYNC_KEY, stamp);
+                document.getElementById('sheets-last-sync').textContent = `Last synced: ${stamp}`;
+                showToast(`Synced ${lessons.length} lesson${lessons.length === 1 ? '' : 's'} from Google Sheets!`);
+            } catch (err) {
+                showToast('Pull failed. Make sure you updated the Apps Script with doGet() and redeployed.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
         }
 
         async function backupToGoogleSheets() {
